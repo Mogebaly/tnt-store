@@ -1,0 +1,62 @@
+name: print files
+on:
+  push:
+    paths:
+      - '.github/workflows/print-files.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the print files
+        run: |
+          set -e
+          mkdir -p print
+          cat b64/part1.txt b64/part2.txt b64/part3.txt b64/part4.txt b64/part5.txt b64/part6.txt > /tmp/all.txt
+          python3 - <<'PY'
+          import base64, re, pathlib
+          data = pathlib.Path('/tmp/all.txt').read_text()
+          for m in re.finditer(r'===(.+?)===\n(.*?)(?====|\Z)', data, re.S):
+              name = m.group(1).strip()
+              blob = base64.b64decode(''.join(m.group(2).split()))
+              pathlib.Path('print/' + name).write_bytes(blob)
+              print(name, len(blob))
+          PY
+          ls -l print
+      - name: Render the images and the plain QR
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          pdftoppm -r 300 -png -f 1 -l 1 print/a4.pdf print/a4
+          pdftoppm -r 300 -png -f 1 -l 1 print/a5.pdf print/a5
+          mv print/a4-1.png print/a4.png
+          mv print/a5-1.png print/a5.png
+          python3 -m pip install --quiet qrcode pillow
+          python3 - <<'PY'
+          import qrcode
+          from qrcode.constants import ERROR_CORRECT_H
+          from PIL import Image
+          url = "https://mogebaly.github.io/tnt-store/"
+          qr = qrcode.QRCode(error_correction=ERROR_CORRECT_H, border=6, box_size=48)
+          qr.add_data(url)
+          qr.make(fit=True)
+          img = qr.make_image(fill_color="#4d3533", back_color="#ffffff").convert("RGB")
+          img.save("print/qr.png")
+          page = Image.new("RGB", (2480, 3508), "white")
+          page.paste(img, ((2480 - img.width) // 2, (3508 - img.height) // 2))
+          page.save("print/qr-a4.pdf", "PDF", resolution=300.0)
+          print("qr", img.size, "modules", qr.modules_count)
+          PY
+          ls -l print
+      - name: Commit
+        run: |
+          set -e
+          git config user.name "TNT Store"
+          git config user.email "tnt-store@users.noreply.github.com"
+          git add print
+          git rm -r --quiet b64 || true
+          if git diff --quiet --cached; then echo "nothing to commit"; else git commit -m "Add TNT poster and plain QR print files"; git push; fi
