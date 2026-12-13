@@ -536,7 +536,7 @@ jobs:
           SZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
           SZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIkSZIk
           SVP+DxJc+1pZ4VA1AAAAAElFTkSuQmCC
-B64
+          B64
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from PIL import Image
